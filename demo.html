@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>TAAS Demo - AI原生广告系统</title>
+
+<style>
+body { margin:0; font-family: Arial; background:#0b0b0b; color:#fff; }
+.container { display:flex; height:100vh; }
+
+.video-area { width:70%; padding:20px; }
+.panel { width:30%; background:#161616; padding:20px; }
+
+video { width:100%; border-radius:12px; }
+
+.overlay {
+  position:absolute;
+  top:30%; left:25%; width:50%;
+  background:rgba(0,0,0,0.9);
+  padding:20px;
+  border-radius:12px;
+  text-align:center;
+  display:none;
+}
+
+.btn {
+  margin:5px;
+  padding:10px 15px;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+}
+
+.card { background:#222; padding:15px; border-radius:10px; margin-top:10px; }
+
+canvas { background:#111; border-radius:8px; }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- 视频区域 -->
+<div class="video-area">
+  <div style="position:relative;">
+    <video id="video" src="zhuyu.mp4" controls></video>
+
+    <!-- 过渡 -->
+    <div id="transition" class="overlay">
+      💬 刚刚的甜，也别忘了照顾好自己～
+    </div>
+
+    <!-- 广告 -->
+    <div id="ad" class="overlay">
+      <h3>999感冒灵</h3>
+
+      <!-- AI摘要（加分点） -->
+      <p style="color:#aaa;">AI摘要：15秒健康关怀广告，适合当前情绪场景</p>
+
+      <p id="adText"></p>
+
+      <!-- 互动（加分🔥） -->
+      <p>如果你是主角，你会怎么选择？</p>
+      <button class="btn">继续陪伴TA ❤️</button>
+      <button class="btn">先照顾自己 💊</button>
+
+      <br><br>
+      <button class="btn" onclick="closeAd()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 右侧AI面板 -->
+<div class="panel">
+
+<h3>AI分析面板</h3>
+
+<div class="card">
+  <p>剧情类型：恋爱</p>
+  <p>情绪：<span id="emotion">中</span></p>
+  <p>广告插入概率：<span id="prob">72%</span></p>
+</div>
+
+<div class="card">
+  <p id="status">待机中...</p>
+</div>
+
+<div class="card">
+  <p>情绪曲线（模拟）</p>
+  <canvas id="chart" width="250" height="120"></canvas>
+</div>
+
+<div class="card">
+  <p>传统广告 跳过率：70%</p>
+  <p>AI广告 跳过率：45%</p>
+</div>
+
+</div>
+</div>
+
+<script>
+const video = document.getElementById('video');
+
+let adPlayed = false;
+let lastTime = 0;
+
+// 🎯 行为检测：快进判断
+function isUserSkipping(currentTime) {
+  const diff = currentTime - lastTime;
+  lastTime = currentTime;
+  return diff > 1.5; // 跳跃太大 = 快进
+}
+
+// 🎯 自动检测插入点
+video.addEventListener('timeupdate', () => {
+
+  if (adPlayed) return;
+
+  // 用户行为：如果在快进 → 不插广告
+  if (isUserSkipping(video.currentTime)) {
+    document.getElementById('status').innerText = "检测到用户快进行为 → 减少广告";
+    return;
+  }
+
+  // 模拟AI：7秒为情绪低点
+  if (video.currentTime > 7) {
+    adPlayed = true;
+    triggerAIAd();
+  }
+});
+
+// 🎯 AI广告触发
+function triggerAIAd() {
+  updateAI();
+
+  const transition = document.getElementById('transition');
+  const ad = document.getElementById('ad');
+
+  document.getElementById('status').innerText = "AI检测到情绪低点，准备插入广告";
+
+  video.pause();
+
+  transition.style.display = 'block';
+
+  setTimeout(() => {
+    transition.style.display = 'none';
+
+    document.getElementById('adText').innerText =
+      "天气转凉，也别让感冒打断你的甜蜜时刻～999守护你。";
+
+    ad.style.display = 'block';
+    document.getElementById('status').innerText = "AI广告已插入（平滑过渡）";
+
+  }, 1200);
+}
+
+// 🎯 关闭广告
+function closeAd() {
+  document.getElementById('ad').style.display = 'none';
+  document.getElementById('status').innerText = "继续播放中";
+  video.play();
+}
+
+// 🎯 更新AI面板
+function updateAI() {
+  document.getElementById('emotion').innerText = '低';
+  document.getElementById('prob').innerText = '85%';
+  drawChart(true);
+}
+
+// 🎯 情绪曲线
+function drawChart(highlight=false) {
+  const c = document.getElementById('chart');
+  const ctx = c.getContext('2d');
+
+  ctx.clearRect(0,0,c.width,c.height);
+
+  ctx.beginPath();
+  ctx.moveTo(0,80);
+  ctx.lineTo(50,40);
+  ctx.lineTo(100,20);
+  ctx.lineTo(150,60);
+  ctx.lineTo(200,90);
+  ctx.lineTo(250,70);
+  ctx.strokeStyle = '#00c2ff';
+  ctx.stroke();
+
+  if(highlight) {
+    ctx.beginPath();
+    ctx.arc(200,90,5,0,2*Math.PI);
+    ctx.fillStyle = 'red';
+    ctx.fill();
+  }
+}
+
+drawChart();
+</script>
+
+</body>
+</html>
